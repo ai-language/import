@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b6f6a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Açıcı">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Açıcı</title>
+<style>
+/* Yerel HTML açıcı: dosyalar yalnız bu cihazda (IndexedDB) durur, hiçbir sunucuya gitmez.
+   İki açma yolu: tam ekran (service worker sunar, yenilemede kapanmaz) ve çerçeve (blob; yedek yol). */
+:root {
+  --bg: #f4f7f7; --panel: #ffffff; --ink: #142629; --muted: #5a6d71; --line: #d6e0e1;
+  --accent: #0b6f6a; --accent-ink: #ffffff; --accent-soft: #e0f0ee; --red: #b42318; --red-soft: #fdecea; --green: #1b7339;
+  --f: -apple-system, 'SF Pro Text', 'Segoe UI', system-ui, Roboto, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d1517; --panel: #142023; --ink: #dce7e7; --muted: #93a7aa; --line: #26393d;
+    --accent: #45c2b7; --accent-ink: #04201d; --accent-soft: #133431; --red: #ff8f85; --red-soft: #351b19; --green: #84d6a0; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--f); -webkit-text-size-adjust: 100%; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.kab { max-width: 36rem; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 1.6rem) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 2rem) max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 1.2rem; }
+h1 { font-size: 1.7rem; margin: 0; letter-spacing: -.01em; display: flex; align-items: center; gap: .6rem; }
+h1 svg { width: 1.9rem; height: 1.9rem; color: var(--accent); }
+h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 .5rem; }
+p { margin: 0; }
+.muted { color: var(--muted); font-size: .9rem; }
+.kart { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 1rem; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); border-radius: 12px; padding: .75rem 1rem; font: 600 1rem/1.2 var(--f); cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn.red { background: transparent; border-color: var(--red); color: var(--red); }
+.btn.big { width: 100%; padding: 1rem; font-size: 1.05rem; }
+.btn:active { transform: scale(.98); }
+.chk { display: flex; gap: .6rem; align-items: flex-start; font-size: .92rem; margin-top: .8rem; cursor: pointer; }
+.chk input { width: 1.15rem; height: 1.15rem; margin: .15rem 0 0; accent-color: var(--accent); flex: none; }
+ul.liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+ul.liste li { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: .8rem .9rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .8rem; align-items: center; }
+.ad { font-weight: 600; overflow-wrap: anywhere; }
+.meta { font: 400 .78rem/1.3 var(--mono); color: var(--muted); }
+.islem { grid-row: 1 / 3; grid-column: 2; display: flex; gap: .4rem; }
+.islem .btn { padding: .55rem .8rem; font-size: .9rem; }
+.alt-yol { grid-column: 1 / -1; display: flex; gap: 1rem; flex-wrap: wrap; }
+.bagla { background: none; border: 0; padding: .2rem 0; color: var(--accent); font: 500 .85rem/1.3 var(--f); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.bilgi { font-size: .88rem; border-left: 3px solid var(--accent); padding: .2rem 0 .2rem .8rem; }
+.uyari { background: var(--red-soft); border: 1px solid var(--red); border-radius: 12px; padding: .7rem .9rem; font-size: .9rem; }
+.durum-ok { color: var(--green); }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .1rem; }
+legend { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); padding: 0; margin-bottom: .2rem; }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: .8rem 1rem; }
+summary { cursor: pointer; font-weight: 600; }
+details ol { padding-left: 1.2rem; margin: .6rem 0 0; font-size: .92rem; }
+details li { margin: .3rem 0; }
+#gor { position: fixed; inset: 0; background: var(--bg); z-index: 10; }
+#cer { position: absolute; top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); bottom: 0; width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); height: calc(100% - env(safe-area-inset-top, 0px)); border: 0; background: #fff; }
+/* listeye dönüş: sol kenarda ince sekme (sağ alt köşe, sayfanın kendi düğmeleriyle çakışmasın) */
+#geri { position: fixed; z-index: 11; left: 0; top: 50%; transform: translateY(-50%); width: calc(18px + env(safe-area-inset-left, 0px)); height: 52px; padding: 0 0 0 env(safe-area-inset-left, 0px); border: 0; border-radius: 0 12px 12px 0; background: rgba(20, 38, 41, .42); color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); -webkit-tap-highlight-color: transparent; }
+#geri:active { transform: translateY(-50%) scale(.94); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main class="kab" id="kab">
+  <header>
+    <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14h6M12 11v6"/></svg>Açıcı</h1>
+    <p class="muted">Bu cihazdaki HTML dosyalarını açar. Seçtiğin dosya yalnız bu cihazda saklanır, hiçbir sunucuya yüklenmez.</p>
+  </header>
+
+  <section class="kart">
+    <label class="btn big" for="dosya">HTML dosyası seç</label>
+    <input type="file" id="dosya" class="sr" accept=".html,.htm,text/html">
+    <label class="chk"><input type="checkbox" id="sakla" checked><span>Bu cihazda sakla, bir dahaki sefere tek dokunuşla açılsın. Aynı adlı dosya seçersen eskisinin yerine geçer.</span></label>
+    <p id="durum" class="bilgi" hidden style="margin-top:.8rem"></p>
+  </section>
+
+  <section>
+    <h2>Bu cihazdaki dosyalar</h2>
+    <ul class="liste" id="liste"></ul>
+    <p class="muted" id="bos">Henüz saklanan dosya yok.</p>
+    <p class="uyari" id="dbYok" hidden>Bu tarayıcıda saklama kullanılamıyor (ör. gizli sekme). Dosyayı yine açabilirsin, ama her seferinde yeniden seçmen gerekir.</p>
+  </section>
+
+  <section class="kart">
+    <fieldset>
+      <legend>Açma yolu</legend>
+      <label class="chk" style="margin-top:.2rem"><input type="radio" name="yol" value="tam" id="yol-tam" checked><span><b>Tam ekran</b> (önerilen): sayfa yenilense de açık kalır, kaldığın bölüm korunur.</span></label>
+      <label class="chk" style="margin-top:.4rem"><input type="radio" name="yol" value="cerceve" id="yol-cerceve"><span><b>Çerçevede</b>: yedek yol. Tam ekran bir sorun çıkarırsa bunu seç.</span></label>
+    </fieldset>
+    <p class="muted" id="swDurum" style="margin-top:.6rem"></p>
+    <label class="chk"><input type="checkbox" id="oto"><span>Açılışta son açtığım dosyayı doğrudan aç</span></label>
+    <p class="muted" id="alan" style="margin-top:.6rem"></p>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem">
+      <button class="btn red" type="button" id="sil1">Tüm dosyaları sil…</button>
+      <button class="btn red" type="button" id="sil2" hidden style="background:var(--red);color:#fff">Evet, bu cihazdan sil</button>
+    </div>
+  </section>
+
+  <details>
+    <summary>iPhone'da en iyi kullanım</summary>
+    <ol>
+      <li><b>Ana ekrana ekle:</b> Safari'de Paylaş → "Ana Ekrana Ekle". Açıcı uygulama gibi açılır ve internetsiz de çalışır.</li>
+      <li><b>Neden önemli:</b> Safari, ana ekrana eklenmemiş sitelerin sakladığı verileri 7 gün kullanılmazsa silebilir. Ana ekrandaki uygulamada bu kural uygulanmaz.</li>
+      <li><b>Dosya seçmek:</b> "HTML dosyası seç" → Dosyalar uygulaması → dosyana dokun.</li>
+      <li><b>Aç / Çerçevede aç:</b> "Aç" dosyayı tam ekran açar. Bir sorun olursa dosyanın altındaki "çerçevede aç" yedek yoldur. İkisinde de ilerlemen ortaktır.</li>
+      <li><b>Listeye dönmek:</b> açık dosyada sol kenardaki ince ☰ sekmesi.</li>
+      <li><b>İlk açılış:</b> tam ekran yolu, açıcı ilk kez yüklendiğinde birkaç saniye içinde hazır olur. Hazır değilse dosya kendiliğinden çerçevede açılır.</li>
+    </ol>
+  </details>
+</main>
+
+<div id="gor" hidden>
+  <iframe id="cer" title="Açılan dosya"></iframe>
+  <button id="geri" type="button" aria-label="Dosya listesine dön" title="Dosya listesine dön">☰</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var D = document, W = window, N = W.navigator;
+  var TEST = /[?&]selftest=1\b/.test(location.search);
+  var LISTE = /[?&]liste=1\b/.test(location.search);
+  var DB_AD = TEST ? 'acici-test' : 'acici', ST = 'dosyalar', db = null, aktifURL = null;
+  var AC = TEST ? './ac-test/' : './ac/';
+  var swHazir = false;
+  var $ = function (id) { return D.getElementById(id); };
+  var kab = $('kab'), gor = $('gor'), cer = $('cer');
+
+  function lsGet(k) { try { return W.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { W.localStorage.setItem(k, v); } catch (e) {} }
+  if (LISTE) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+
+  /* ---------- IndexedDB ---------- */
+  function dbAc() {
+    return new Promise(function (res, rej) {
+      if (!W.indexedDB) return rej(new Error('idb yok'));
+      var r;
+      try { r = W.indexedDB.open(DB_AD, 1); } catch (e) { return rej(e); }
+      r.onupgradeneeded = function () { r.result.createObjectStore(ST, { keyPath: 'id' }); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function istek(mod, fn) {
+    return new Promise(function (res, rej) {
+      if (!db) return rej(new Error('db yok'));
+      var t = db.transaction(ST, mod), s = t.objectStore(ST), q = fn(s);
+      t.oncomplete = function () { res(q ? q.result : undefined); };
+      t.onerror = t.onabort = function () { rej(t.error); };
+    });
+  }
+  var hepsi = function () { return istek('readonly', function (s) { return s.getAll(); }).then(function (L) { return L || []; }); };
+  var al = function (id) { return istek('readonly', function (s) { return s.get(id); }); };
+  var koy = function (o) { return istek('readwrite', function (s) { return s.put(o); }); };
+  var sil = function (id) { return istek('readwrite', function (s) { return s['delete'](id); }); };
+  var temizle = function () { return istek('readwrite', function (s) { return s.clear(); }); };
+
+  /* ---------- service worker (tam ekran yolu) ---------- */
+  var swDestek = 'serviceWorker' in N && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+  function swYokla() {
+    if (!swDestek || !N.serviceWorker.controller) { swHazir = false; swDurumCiz(); return Promise.resolve(false); }
+    return fetch(AC + '__ping', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      swHazir = t === 'acici-ok'; swDurumCiz(); return swHazir;
+    }, function () { swHazir = false; swDurumCiz(); return false; });
+  }
+  function swDurumCiz() {
+    var p = $('swDurum');
+    if (!swDestek) { p.textContent = 'Tam ekran bu tarayıcıda kullanılamıyor; dosyalar çerçevede açılır.'; return; }
+    if (swHazir) { p.innerHTML = '<span class="durum-ok">✓</span> Tam ekran hazır.'; return; }
+    p.textContent = 'Tam ekran hazırlanıyor… Hazır olana kadar dosyalar çerçevede açılır.';
+  }
+  function yol() { return $('yol-cerceve').checked ? 'cerceve' : 'tam'; }
+
+  /* ---------- görünüm ---------- */
+  function boyut(n) { return n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function tarih(t) { var d = new Date(t); return d.toLocaleDateString('tr-TR') + ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function durum(t) { var p = $('durum'); p.textContent = t; p.hidden = !t; }
+
+  function listele() {
+    if (!db) { $('bos').hidden = true; return Promise.resolve([]); }
+    return hepsi().then(function (L) {
+      L.sort(function (a, b) { return (b.acildi || 0) - (a.acildi || 0); });
+      $('liste').innerHTML = L.map(function (f) {
+        var i = esc(f.id);
+        return '<li><span class="ad">' + esc(f.ad) + '</span><span class="islem"><button class="btn" type="button" data-ac="' + i + '">Aç</button><button class="btn ghost" type="button" data-sil="' + i + '" aria-label="Sil: ' + esc(f.ad) + '">Sil</button></span>' +
+          '<span class="meta">' + boyut(f.boyut || 0) + ' · eklendi ' + tarih(f.eklendi) + '</span>' +
+          '<span class="alt-yol"><button class="bagla" type="button" data-cerceve="' + i + '">çerçevede aç</button></span></li>';
+      }).join('');
+      $('bos').hidden = L.length > 0;
+      if (N.storage && N.storage.estimate) N.storage.estimate().then(function (e) { $('alan').textContent = 'Bu cihazda kullanılan alan: ' + boyut(e.usage || 0) + '.'; }).catch(function () {});
+      return L;
+    });
+  }
+
+  /* çerçeve yolu (blob) */
+  function cerceveGoster(html, ad) {
+    if (aktifURL) URL.revokeObjectURL(aktifURL);
+    aktifURL = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    cer.src = aktifURL;
+    gor.hidden = false; kab.hidden = true;
+    D.title = ad || 'Açıcı';
+  }
+  function kapat() {
+    gor.hidden = true; kab.hidden = false;
+    cer.src = 'about:blank';
+    if (aktifURL) { URL.revokeObjectURL(aktifURL); aktifURL = null; }
+    D.title = 'Açıcı';
+    listele();
+  }
+  /* kayıtlı dosyayı aç: istenen yola göre; tam ekran hazır değilse çerçeve */
+  function kayittanAc(id, istenen) {
+    return al(id).then(function (f) {
+      if (!f) return;
+      f.acildi = Date.now();
+      lsSet('acici.son', id);
+      return koy(f).catch(function () {}).then(function () {
+        if (istenen === 'tam' && swHazir) { location.href = AC + encodeURIComponent(id); return; }
+        if (istenen === 'tam' && !swHazir) durum('Tam ekran henüz hazır değil; dosya çerçevede açıldı.');
+        cerceveGoster(f.html, f.ad);
+      });
+    });
+  }
+
+  /* ---------- olaylar ---------- */
+  $('dosya').addEventListener('change', function () {
+    var f = this.files && this.files[0], inp = this;
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var html = String(r.result || '');
+      inp.value = '';
+      if (!/<(html|body|head|!doctype)/i.test(html.slice(0, 20000))) durum('Uyarı: bu dosya bir HTML belgesine benzemiyor; yine de açılıyor.');
+      else durum('');
+      var kayit = { id: f.name, ad: f.name, boyut: f.size, eklendi: Date.now(), acildi: Date.now(), html: html };
+      if ($('sakla').checked && db) {
+        koy(kayit).then(function () {
+          if (N.storage && N.storage.persist) N.storage.persist().catch(function () {});
+          return kayittanAc(f.name, yol());
+        }, function () { durum('Dosya bu cihaza kaydedilemedi (yer yok olabilir). Çerçevede açılıyor.'); cerceveGoster(html, f.name); });
+      } else cerceveGoster(html, f.name); // saklanmayan dosya yalnız çerçevede açılabilir
+    };
+    r.onerror = function () { durum('Dosya okunamadı. Dosyalar uygulamasında dosyanın indirilmiş olduğundan emin ol.'); };
+    r.readAsText(f);
+  });
+  $('liste').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-ac')) kayittanAc(b.getAttribute('data-ac'), yol());
+    else if (b.hasAttribute('data-cerceve')) kayittanAc(b.getAttribute('data-cerceve'), 'cerceve');
+    else if (b.hasAttribute('data-sil')) {
+      if (b.getAttribute('data-onay') === '1') { sil(b.getAttribute('data-sil')).then(listele); }
+      else { b.setAttribute('data-onay', '1'); b.textContent = 'Emin misin?'; b.classList.add('red'); }
+    }
+  });
+  $('geri').addEventListener('click', kapat);
+  $('oto').addEventListener('change', function () { lsSet('acici.oto', this.checked ? '1' : '0'); });
+  $('sakla').addEventListener('change', function () { lsSet('acici.sakla', this.checked ? '1' : '0'); });
+  $('yol-tam').addEventListener('change', function () { lsSet('acici.yol', 'tam'); });
+  $('yol-cerceve').addEventListener('change', function () { lsSet('acici.yol', 'cerceve'); });
+  $('sil1').addEventListener('click', function () { this.hidden = true; $('sil2').hidden = false; });
+  $('sil2').addEventListener('click', function () { var b = this; temizle().then(function () { b.hidden = true; $('sil1').hidden = false; listele(); }); });
+
+  /* ---------- başlat ---------- */
+  $('oto').checked = lsGet('acici.oto') === '1';
+  if (lsGet('acici.sakla') === '0') $('sakla').checked = false;
+  if (lsGet('acici.yol') === 'cerceve') $('yol-cerceve').checked = true;
+  swDurumCiz();
+  var swBekle = Promise.resolve(false);
+  if (swDestek) {
+    N.serviceWorker.register('sw.js').catch(function () {});
+    N.serviceWorker.addEventListener('controllerchange', swYokla);
+    // açılışta hazırsa hemen; değilse en fazla 3 sn kontrolcünün gelmesini bekle (otomatik açma için)
+    swBekle = N.serviceWorker.controller ? swYokla() : new Promise(function (res) {
+      var t = setTimeout(function () { res(false); }, 3000);
+      N.serviceWorker.addEventListener('controllerchange', function () { clearTimeout(t); swYokla().then(res); }, { once: true });
+    });
+  }
+  dbAc().then(function (d) { db = d; }, function () { $('dbYok').hidden = false; }).then(listele).then(function (L) {
+    if (TEST) return calistirTest();
+    var son = lsGet('acici.son');
+    if (!LISTE && $('oto').checked && son && L && L.some(function (f) { return f.id === son; })) swBekle.then(function () { kayittanAc(son, yol()); });
+  });
+
+  /* ---------- öz-test (yalnız ?selftest=1; ayrı test veritabanı ve ac-test/ yolu) ---------- */
+  function calistirTest() {
+    var sonuc = {};
+    var ornek = '<!doctype html><html><head><title>Örnek</title></head><body><p id="b">ok</p></body></html>';
+    var bekle = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    var yukle = function (src) { return new Promise(function (res) { cer.onload = function () { setTimeout(res, 1200); }; gor.hidden = false; cer.src = src; }); };
+    var kitapKontrol = function (etiket) {
+      var d = cer.contentDocument, o = {};
+      o.js = /\bjs\b/.test(d.documentElement.className);
+      o.aktif = (d.querySelector('.page.aktif') || {}).id;
+      o.donus = !!d.getElementById('acici-don');
+      sonuc[etiket] = o; return d;
+    };
+    return temizle().then(function () { return koy({ id: 'ornek.html', ad: 'ornek.html', boyut: ornek.length, eklendi: Date.now(), acildi: Date.now(), html: ornek }); })
+      .then(listele).then(function (L) { sonuc.kayit = L.length === 1 && L[0].html === ornek; })
+      .then(function () { return swBekle; }).then(function () { return swHazir ? true : bekle(2500).then(swYokla); })
+      .then(function () { sonuc.swHazir = swHazir; })
+      .then(function () { return fetch(AC + 'ornek.html', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { sonuc.swSunum = t.indexOf('id="b"') > 0 && t.indexOf('acici-don') > 0; }, function () { sonuc.swSunum = false; }); })
+      .then(function () { return fetch(AC + 'yok.html', { cache: 'no-store' }).then(function (r) { sonuc.yokDurum = r.status; }); })
+      .then(function () { return fetch('ic.html').then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; }); })
+      .then(function (ic) {
+        if (!ic) { sonuc.kitap = 'atlandi'; return; }
+        return koy({ id: 'ic.html', ad: 'ic.html', boyut: ic.length, eklendi: Date.now(), acildi: Date.now(), html: ic })
+          .then(function () { return yukle(AC + 'ic.html'); })
+          .then(function () {
+            var d = kitapKontrol('tamEkran');
+            var a = d.querySelector('.nav a[href="#m06"]'); if (a) a.click();
+            return bekle(500).then(function () { sonuc.tamEkran.gezinme = cer.contentWindow.location.hash; cer.contentWindow.location.reload(); return new Promise(function (res) { cer.onload = function () { setTimeout(res, 1200); }; }); });
+          })
+          .then(function () { var d = kitapKontrol('yenilemeSonrasi'); sonuc.yenilemeSonrasi.yol = cer.contentWindow.location.pathname.split('/').slice(-2).join('/'); })
+          .then(function () { return al('ic.html'); })
+          .then(function (f) { return yukle(URL.createObjectURL(new Blob([f.html], { type: 'text/html' }))); })
+          .then(function () { kitapKontrol('cerceve'); });
+      })
+      .then(function () { gor.hidden = true; cer.src = 'about:blank'; return temizle(); })
+      .then(function () { D.body.setAttribute('data-selftest', JSON.stringify(sonuc)); },
+            function (e) { D.body.setAttribute('data-selftest', 'HATA ' + e); });
+  }
+})();
+</script>
+</body>
+</html>
