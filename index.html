@@ -57,6 +57,14 @@ ul.liste li { background: var(--panel); border: 1px solid var(--line); border-ra
 .bilgi { font-size: .88rem; border-left: 3px solid var(--accent); padding: .2rem 0 .2rem .8rem; }
 .uyari { background: var(--red-soft); border: 1px solid var(--red); border-radius: 12px; padding: .7rem .9rem; font-size: .9rem; }
 .durum-ok { color: var(--green); }
+.satir { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.teklif { border-color: var(--accent); background: var(--accent-soft); display: grid; gap: .55rem; }
+.teklif .meta { overflow-wrap: anywhere; }
+.form { display: grid; gap: .7rem; margin-top: .8rem; }
+.form label { display: grid; gap: .25rem; font-size: .85rem; color: var(--muted); font-weight: 500; }
+.form input { font: 400 1rem/1.3 var(--f); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: .65rem .75rem; width: 100%; min-width: 0; }
+.form input:focus { outline: none; border-color: var(--accent); }
+#bListe .meta { overflow-wrap: anywhere; }
 fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .1rem; }
 legend { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); padding: 0; margin-bottom: .2rem; }
 details { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: .8rem 1rem; }
@@ -78,6 +86,14 @@ details li { margin: .3rem 0; }
     <p class="muted">Bu cihazdaki HTML dosyalarını açar. Seçtiğin dosya yalnız bu cihazda saklanır, hiçbir sunucuya yüklenmez.</p>
   </header>
 
+  <!-- bir QR / paylaşılan bağlantıyla gelen "#ekle=…" önerisi: kendiliğinden eklenmez, sorulur -->
+  <section class="kart teklif" id="bTeklif" hidden>
+    <p><span class="ad" id="bTAd"></span><br><span class="meta" id="bTUrl"></span></p>
+    <div class="satir"><a class="btn" id="bTAc" target="_blank" rel="noopener noreferrer">Aç</a></div>
+    <p class="muted">İstersen "Bağlantılarım"a da ekle; bir dahaki sefere buradan tek dokunuşla açılır.</p>
+    <div class="satir"><button class="btn ghost" type="button" id="bTEvet">Bağlantılarım'a ekle</button><button class="btn ghost" type="button" id="bTHayir">Kapat</button></div>
+  </section>
+
   <section class="kart">
     <label class="btn big" for="dosya">HTML dosyası seç</label>
     <input type="file" id="dosya" class="sr" accept=".html,.htm,text/html">
@@ -90,6 +106,22 @@ details li { margin: .3rem 0; }
     <ul class="liste" id="liste"></ul>
     <p class="muted" id="bos">Henüz saklanan dosya yok.</p>
     <p class="uyari" id="dbYok" hidden>Bu tarayıcıda saklama kullanılamıyor (ör. gizli sekme). Dosyayı yine açabilirsin, ama her seferinde yeniden seçmen gerekir.</p>
+  </section>
+
+  <section>
+    <h2>Bağlantılarım</h2>
+    <p class="bilgi" id="bNot" hidden></p>
+    <ul class="liste" id="bListe"></ul>
+    <p class="muted" id="bBos">Henüz bağlantı yok. Sık açtığın web sayfalarını (ör. claude.ai'deki bir sayfa) buraya ekleyebilirsin. Bağlantılar yalnız bu cihazda saklanır.</p>
+    <details id="bEkle" style="margin-top:.6rem">
+      <summary>+ Bağlantı ekle</summary>
+      <form id="bForm" class="form" novalidate>
+        <label>Adres<input id="bUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…"></label>
+        <label>Ad (isteğe bağlı)<input id="bAd" type="text" maxlength="80" placeholder="ör. ANIOS kitabı"></label>
+        <div class="satir"><button class="btn" type="submit">Ekle</button><button class="btn ghost" type="button" id="bYapistir" hidden>Panodan yapıştır</button></div>
+        <p class="muted" id="bMesaj" hidden></p>
+      </form>
+    </details>
   </section>
 
   <section class="kart">
@@ -116,6 +148,8 @@ details li { margin: .3rem 0; }
       <li><b>Aç / Çerçevede aç:</b> "Aç" dosyayı tam ekran açar. Bir sorun olursa dosyanın altındaki "çerçevede aç" yedek yoldur. İkisinde de ilerlemen ortaktır.</li>
       <li><b>Listeye dönmek:</b> açık dosyada sol kenardaki ince ☰ sekmesi.</li>
       <li><b>İlk açılış:</b> tam ekran yolu, açıcı ilk kez yüklendiğinde birkaç saniye içinde hazır olur. Hazır değilse dosya kendiliğinden çerçevede açılır.</li>
+      <li><b>Bağlantılarım:</b> sık açtığın web adresleri içindir; yalnız bu cihazda saklanır, sunucuya gitmez. Ana ekrandaki Açıcı, Safari'den ayrı bir hafıza kullanabilir: Safari'de eklediğin bağlantı orada görünmezse ana ekran uygulamasında bir kez daha ekle ("Panodan yapıştır" işini kolaylaştırır).</li>
+      <li><b>Bağlantıyı açınca:</b> sayfa ilgili uygulamada (claude.ai için Claude uygulaması kuruluysa orada), yoksa Safari'de açılır. Her bağlantının altındaki "bağlantıyı kopyala" ile adresi başka yere de yapıştırabilirsin.</li>
     </ol>
   </details>
 </main>
@@ -233,6 +267,129 @@ details li { margin: .3rem 0; }
     });
   }
 
+  /* ---------- Bağlantılarım: yalnız bu cihazda (localStorage); deponun dosyalarına hiçbir adres yazılmaz ---------- */
+  var BKEY = TEST ? 'acici-test.baglantilar' : 'acici.baglantilar';
+  function gecerliUrl(s) {
+    s = String(s == null ? '' : s).trim();
+    if (!s || s.length > 2000) return null;
+    try { var u = new URL(s); return u.protocol === 'https:' && u.hostname ? u.href : null; } catch (e) { return null; }
+  }
+  function urlBul(metin) { var m = /https:\/\/[^\s<>"']+/.exec(String(metin || '')); return m ? gecerliUrl(m[0].replace(/[).,;:!?]+$/, '')) : null; }
+  function bOku() {
+    try { var L = JSON.parse(lsGet(BKEY) || '[]'); return Array.isArray(L) ? L.filter(function (x) { return x && gecerliUrl(x.url); }) : []; } catch (e) { return []; }
+  }
+  function bYaz(L) { lsSet(BKEY, JSON.stringify(L)); }
+  function kisaUrl(u) { try { var x = new URL(u), p = x.pathname; if (p.length > 26) p = p.slice(0, 24) + '…'; return x.hostname + (p === '/' ? '' : p); } catch (e) { return u; } }
+  function bEkle(url, ad) {
+    var u = gecerliUrl(url); if (!u) return 'gecersiz';
+    var L = bOku();
+    if (L.some(function (x) { return x.url === u; })) return 'var';
+    L.push({ url: u, ad: String(ad || '').trim().slice(0, 80) || new URL(u).hostname, eklendi: Date.now() });
+    bYaz(L); bCiz(); return 'ok';
+  }
+  function bCiz() {
+    var L = bOku(), ul = $('bListe');
+    ul.textContent = '';
+    L.forEach(function (x, i) {
+      var li = D.createElement('li');
+      var ad = D.createElement('span'); ad.className = 'ad'; ad.textContent = x.ad;
+      var is = D.createElement('span'); is.className = 'islem';
+      var a = D.createElement('a'); a.className = 'btn'; a.href = x.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Aç';
+      var s = D.createElement('button'); s.type = 'button'; s.className = 'btn ghost'; s.setAttribute('data-bsil', String(i)); s.setAttribute('aria-label', 'Sil: ' + x.ad); s.textContent = 'Sil';
+      is.appendChild(a); is.appendChild(s);
+      var m = D.createElement('span'); m.className = 'meta'; m.textContent = kisaUrl(x.url);
+      var alt = D.createElement('span'); alt.className = 'alt-yol';
+      var k = D.createElement('button'); k.type = 'button'; k.className = 'bagla'; k.setAttribute('data-bkop', String(i)); k.textContent = 'bağlantıyı kopyala';
+      alt.appendChild(k);
+      li.appendChild(ad); li.appendChild(is); li.appendChild(m); li.appendChild(alt);
+      ul.appendChild(li);
+    });
+    $('bBos').hidden = L.length > 0;
+  }
+  function bMesaj(t) { var p = $('bMesaj'); p.textContent = t || ''; p.hidden = !t; }
+  function bNot(t) { var p = $('bNot'); p.textContent = t || ''; p.hidden = !t; }
+  function hashTemizle() { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+
+  // "#ekle=<adres>&ad=<ad>" ile gelinirse (ör. kitaptaki QR): önce sor; listede varsa yalnız bildir
+  var teklif = null;
+  function teklifOku() {
+    var h = location.hash.replace(/^#/, '');
+    if (h.indexOf('ekle=') < 0) return;
+    var q; try { q = new URLSearchParams(h); } catch (e) { return; }
+    var u = gecerliUrl(q.get('ekle'));
+    if (!u) { hashTemizle(); return; }
+    var ad = String(q.get('ad') || '').trim().slice(0, 80) || new URL(u).hostname;
+    if (bOku().some(function (x) { return x.url === u; })) {
+      // listede zaten var: yine de en üstte "Aç" kartı (QR'dan gelen kişi tek dokunuşla açabilsin), ekleme düğmesi gizli
+      teklif = null; hashTemizle();
+      $('bTAd').textContent = ad; $('bTUrl').textContent = kisaUrl(u); $('bTAc').href = u;
+      $('bTEvet').hidden = true; $('bTeklif').querySelector('p.muted').textContent = '✓ Bu bağlantı Bağlantılarım listende de var.';
+      $('bTeklif').hidden = false;
+      if (!gor.hidden) kapat();
+      try { $('bTeklif').scrollIntoView({ block: 'start' }); } catch (e) {}
+      return;
+    }
+    $('bTEvet').hidden = false; $('bTeklif').querySelector('p.muted').textContent = 'İstersen "Bağlantılarım"a da ekle; bir dahaki sefere buradan tek dokunuşla açılır.';
+    teklif = { url: u, ad: ad };
+    $('bTAd').textContent = ad; $('bTUrl').textContent = kisaUrl(u); $('bTAc').href = u; $('bTeklif').hidden = false;
+    if (!gor.hidden) kapat();   // açık bir dosyanın arkasında kalmasın
+    try { $('bTeklif').scrollIntoView({ block: 'start' }); } catch (e) {}
+  }
+  teklifOku();
+  W.addEventListener('hashchange', teklifOku);   // açıcı zaten açıkken aynı QR yeniden okutulursa
+  $('bTEvet').addEventListener('click', function () {
+    // eklendikten sonra kart kalır ("Aç" hâlâ elinin altında), yalnız ekleme düğmesi kaybolur
+    if (teklif) { bEkle(teklif.url, teklif.ad); $('bTeklif').querySelector('p.muted').textContent = '✓ Bağlantılarım listesine eklendi.'; }
+    teklif = null; $('bTEvet').hidden = true; hashTemizle();
+  });
+  $('bTHayir').addEventListener('click', function () { teklif = null; $('bTeklif').hidden = true; hashTemizle(); });
+
+  $('bForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = $('bUrl').value.trim();
+    if (v && !/^[a-z][a-z0-9+.-]*:/i.test(v)) v = 'https://' + v;   // "claude.ai/…" yazıldıysa
+    if (/^http:/i.test(v)) return bMesaj('Yalnız https:// ile başlayan (güvenli) adresler eklenebilir.');
+    var r = bEkle(v, $('bAd').value);
+    if (r === 'gecersiz') return bMesaj('Bu geçerli bir web adresine benzemiyor. https:// ile başlayan tam adresi yapıştır.');
+    if (r === 'var') return bMesaj('Bu adres zaten listende.');
+    $('bUrl').value = ''; $('bAd').value = ''; bMesaj(''); $('bEkle').open = false;
+  });
+  if (N.clipboard && N.clipboard.readText) {
+    $('bYapistir').hidden = false;
+    $('bYapistir').addEventListener('click', function () {
+      N.clipboard.readText().then(function (t) {
+        var u = urlBul(t) || gecerliUrl(t);
+        if (u) { $('bUrl').value = u; bMesaj(''); } else bMesaj('Panoda https:// ile başlayan bir adres bulunamadı.');
+      }, function () { bMesaj('Panoya erişilemedi. Adres kutusuna basılı tut ve "Yapıştır"ı seç.'); });
+    });
+  }
+  // panoya kopyala: önce Clipboard API, olmazsa seçip execCommand('copy') (eski iOS)
+  function kopyala(metin) {
+    var eski = function () {
+      return new Promise(function (res, rej) {
+        var t = D.createElement('textarea'); t.value = metin; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+        D.body.appendChild(t); t.focus(); t.select(); try { t.setSelectionRange(0, metin.length); } catch (e) {}
+        var ok = false; try { ok = D.execCommand('copy'); } catch (e) {}
+        D.body.removeChild(t); ok ? res() : rej(new Error('kopyalanamadı'));
+      });
+    };
+    if (N.clipboard && N.clipboard.writeText) return N.clipboard.writeText(metin).catch(eski);
+    return eski();
+  }
+  $('bListe').addEventListener('click', function (e) {
+    var kb = e.target.closest('button[data-bkop]');
+    if (kb) {
+      var L0 = bOku(), x0 = L0[+kb.getAttribute('data-bkop')]; if (!x0) return;
+      kopyala(x0.url).then(function () { kb.textContent = '✓ kopyalandı'; }, function () { kb.textContent = 'kopyalanamadı: adresi basılı tutup seç'; })
+        .then(function () { setTimeout(function () { kb.textContent = 'bağlantıyı kopyala'; }, 2200); });
+      return;
+    }
+    var b = e.target.closest('button[data-bsil]'); if (!b) return;
+    if (b.getAttribute('data-onay') !== '1') { b.setAttribute('data-onay', '1'); b.textContent = 'Emin misin?'; b.classList.add('red'); return; }
+    var L = bOku(); L.splice(+b.getAttribute('data-bsil'), 1); bYaz(L); bCiz(); bNot('');
+  });
+  bCiz();
+
   /* ---------- olaylar ---------- */
   $('dosya').addEventListener('change', function () {
     var f = this.files && this.files[0], inp = this;
@@ -289,13 +446,40 @@ details li { margin: .3rem 0; }
   dbAc().then(function (d) { db = d; }, function () { $('dbYok').hidden = false; }).then(listele).then(function (L) {
     if (TEST) return calistirTest();
     var son = lsGet('acici.son');
-    if (!LISTE && $('oto').checked && son && L && L.some(function (f) { return f.id === son; })) swBekle.then(function () { kayittanAc(son, yol()); });
+    // bağlantı önerisi varken otomatik açma yapılmaz (yoksa soru hiç görünmez)
+    if (!LISTE && !teklif && $('oto').checked && son && L && L.some(function (f) { return f.id === son; })) swBekle.then(function () { kayittanAc(son, yol()); });
   });
 
   /* ---------- öz-test (yalnız ?selftest=1; ayrı test veritabanı ve ac-test/ yolu) ---------- */
   function calistirTest() {
     var sonuc = {};
-    var ornek = '<!doctype html><html><head><title>Örnek</title></head><body><p id="b">ok</p></body></html>';
+    // Bağlantılarım (ayrı test anahtarı): öneri (#ekle=…) + doğrulama + liste
+    sonuc.teklif = teklif ? teklif.ad + ' | ' + teklif.url + ' | kart ' + ($('bTeklif').hidden ? 'gizli' : 'görünür') : null;
+    lsSet(BKEY, '[]');
+    var bt = {};
+    bt.acBaglanti = $('bTAc').getAttribute('href') === (teklif && teklif.url) && $('bTAc').target === '_blank';
+    bt.jsRed = bEkle('javascript:alert(1)', 'x') === 'gecersiz';
+    bt.httpRed = bEkle('http://ornek.com', 'x') === 'gecersiz';
+    bt.dataRed = bEkle('data:text/html,<b>x</b>', 'x') === 'gecersiz';
+    bt.ekle = bEkle('https://ornek.com/a?b=1', 'Örnek <b>') === 'ok';
+    bt.tekrar = bEkle('https://ornek.com/a?b=1', 'Örnek') === 'var';
+    var a0 = $('bListe').querySelector('a');
+    bt.liste = $('bListe').children.length === 1 && !!a0 && a0.getAttribute('href') === 'https://ornek.com/a?b=1' && a0.target === '_blank' && /noopener/.test(a0.rel);
+    bt.adMetin = $('bListe').querySelector('.ad').textContent === 'Örnek <b>' && !$('bListe').querySelector('.ad b');
+    bt.metindenBul = urlBul('Bak: https://claude.ai/artifact/abc). Bitti') === 'https://claude.ai/artifact/abc';
+    $('bTEvet').click();
+    bt.teklifEklendi = teklif === null && bOku().length === 2 && location.hash === '' && !$('bTeklif').hidden && $('bTEvet').hidden;
+    var sb = $('bListe').querySelector('button[data-bsil]'); sb.click(); sb.click();
+    bt.sil = bOku().length === 1;
+    sonuc.baglanti = bt;
+    var bekle0 = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    var kopyaTest = function () {
+      var kb = $('bListe').querySelector('button[data-bkop]');
+      if (!kb) { bt.kopyala = 'düğme yok'; return Promise.resolve(); }
+      kb.click();
+      return bekle0(400).then(function () { bt.kopyala = kb.textContent; lsSet(BKEY, '[]'); bCiz(); bNot(''); $('bTeklif').hidden = true; });
+    };
+    var ornek ='<!doctype html><html><head><title>Örnek</title></head><body><p id="b">ok</p></body></html>';
     var bekle = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
     var yukle = function (src) { return new Promise(function (res) { cer.onload = function () { setTimeout(res, 1200); }; gor.hidden = false; cer.src = src; }); };
     var kitapKontrol = function (etiket) {
@@ -305,7 +489,7 @@ details li { margin: .3rem 0; }
       o.donus = !!d.getElementById('acici-don');
       sonuc[etiket] = o; return d;
     };
-    return temizle().then(function () { return koy({ id: 'ornek.html', ad: 'ornek.html', boyut: ornek.length, eklendi: Date.now(), acildi: Date.now(), html: ornek }); })
+    return kopyaTest().then(temizle).then(function () { return koy({ id: 'ornek.html', ad: 'ornek.html', boyut: ornek.length, eklendi: Date.now(), acildi: Date.now(), html: ornek }); })
       .then(listele).then(function (L) { sonuc.kayit = L.length === 1 && L[0].html === ornek; })
       .then(function () { return swBekle; }).then(function () { return swHazir ? true : bekle(2500).then(swYokla); })
       .then(function () { sonuc.swHazir = swHazir; })
