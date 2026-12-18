@@ -83,6 +83,11 @@ details li { margin: .3rem 0; }
 #geri { position: fixed; z-index: 11; left: 0; top: 50%; transform: translateY(-50%); width: calc(18px + env(safe-area-inset-left, 0px)); height: 52px; padding: 0 0 0 env(safe-area-inset-left, 0px); border: 0; border-radius: 0 12px 12px 0; background: rgba(20, 38, 41, .42); color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); -webkit-tap-highlight-color: transparent; }
 #geri:active { transform: translateY(-50%) scale(.94); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* güncelleme bandı (kütüphanedeki #_lib_upd_b): yalnız GitHub'a yeni sürüm yüklenince, liste ekranında */
+#acici-yeni { position: fixed; top: 0; left: 0; right: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  background: var(--accent); color: var(--accent-ink); font: 600 14px/1.3 var(--f); box-shadow: 0 2px 8px rgba(0,0,0,.3); -webkit-font-smoothing: antialiased; }
+#acici-yeni button { background: #fff; color: #0b6f6a; border: 0; border-radius: 8px; padding: 6px 16px; font: 700 13px/1.2 var(--f); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 </style>
 </head>
 <body>
@@ -144,12 +149,10 @@ details li { margin: .3rem 0; }
         <label class="chk" style="margin-top:.2rem"><input type="radio" name="tema" value="acik"><span>Açık</span></label>
         <label class="chk" style="margin-top:.2rem"><input type="radio" name="tema" value="koyu"><span>Koyu</span></label>
       </div>
-      <p class="muted" style="margin-top:.3rem">Bu listenin görünüşü (Sistem = telefonun teması). Açtığın dosya kendi temasını kullanır; çerçevede açınca üst şerit de dosyanın temasına uyar.</p>
     </fieldset>
     <label class="chk"><input type="checkbox" id="oto"><span>Açılışta son açtığım dosyayı doğrudan aç</span></label>
     <p class="muted" id="alan" style="margin-top:.6rem"></p>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem">
-      <button class="btn ghost" type="button" id="yenile">↻ Açıcıyı yenile</button>
       <button class="btn red" type="button" id="sil1">Tüm dosyaları sil…</button>
       <button class="btn red" type="button" id="sil2" hidden style="background:var(--red);color:#fff">Evet, bu cihazdan sil</button>
     </div>
@@ -163,7 +166,6 @@ details li { margin: .3rem 0; }
       <li><b>Dosya seçmek:</b> "HTML dosyası seç" → Dosyalar uygulaması → dosyana dokun.</li>
       <li><b>Aç / Çerçevede aç:</b> "Aç" dosyayı tam ekran açar. Bir sorun olursa dosyanın altındaki "çerçevede aç" yedek yoldur. İkisinde de ilerlemen ortaktır.</li>
       <li><b>Listeye dönmek:</b> açık dosyada sol kenardaki ince ☰ sekmesi.</li>
-      <li><b>Güncelleme:</b> Açıcı internet varken kendiliğinden güncellenir. Bir cihazda eski görünürse "↻ Açıcıyı yenile"ye dokun (dosyaların ve ayarların silinmez).</li>
       <li><b>İlk açılış:</b> tam ekran yolu, açıcı ilk kez yüklendiğinde birkaç saniye içinde hazır olur. Hazır değilse dosya kendiliğinden çerçevede açılır.</li>
       <li><b>Bağlantılarım:</b> sık açtığın web adresleri içindir; yalnız bu cihazda saklanır, sunucuya gitmez. Ana ekrandaki Açıcı, Safari'den ayrı bir hafıza kullanabilir: Safari'de eklediğin bağlantı orada görünmezse ana ekran uygulamasında bir kez daha ekle ("Panodan yapıştır" işini kolaylaştırır).</li>
       <li><b>Bağlantıyı açınca:</b> sayfa ilgili uygulamada (claude.ai için Claude uygulaması kuruluysa orada), yoksa Safari'de açılır. Her bağlantının altındaki "bağlantıyı kopyala" ile adresi başka yere de yapıştırabilirsin.</li>
@@ -259,7 +261,9 @@ details li { margin: .3rem 0; }
   function cerceveGoster(html, ad) {
     if (aktifURL) URL.revokeObjectURL(aktifURL);
     aktifURL = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    gor.style.background = '';
     cer.src = aktifURL;
+    bantKaldir();
     gor.hidden = false; kab.hidden = true;
     D.title = ad || 'Açıcı';
   }
@@ -268,9 +272,39 @@ details li { margin: .3rem 0; }
     cer.src = 'about:blank';
     if (aktifURL) { URL.revokeObjectURL(aktifURL); aktifURL = null; }
     D.title = 'Açıcı';
+    gor.style.background = '';
     seritEsitle(); setTimeout(seritEsitle, 400);   // çerçevedeki dosya şeridi kendi temasına boyamıştı → listenin rengine dön
+    guncellemeBak();   // dosya açıkken bant çıkmamıştı → listeye dönünce yeniden bak
     listele();
   }
+  /* ---------- güncelleme bandı (2026-12-18; kütüphanedeki _checkLibUpdate + #_lib_upd_b'nin karşılığı) ----------
+     Sunucuya HEAD sorulur (açılıştan 2,5 sn sonra, uygulama öne gelince, internet gelince). Last-Modified/ETag kayıtlıdan
+     GERÇEKTEN yeniyse üstte "Yeni bir sürüm mevcut · Yenile" bandı. İlk ziyarette yalnız taban kaydedilir (bant çıkmaz).
+     GitHub Pages kenarları yükleme sonrası birkaç dk karışık (eski/yeni) yanıt verir → eski tarihli yanıt sessiz geçilir.
+     Bant yalnız liste ekranında: çerçevede dosya açıkken çıkmaz (dosyanın üst çubuğunu örtmesin), kapanınca yeniden bakılır.
+     Yeni sürüm zaten kendiliğinden de gelir (sw.js ağ-önce); bant onu hemen almak içindir. */
+  var SURUM_KEY = TEST ? 'acici-test.surum' : 'acici.surum';
+  function guncellemeBak() {
+    if (location.protocol === 'file:' || N.onLine === false || !gor.hidden || !W.fetch) return;
+    fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+      var ts = r.headers.get('last-modified') || r.headers.get('etag') || '';
+      if (!ts) return;
+      var eski = lsGet(SURUM_KEY) || '';
+      if (!eski) { lsSet(SURUM_KEY, ts); return; }
+      if (eski === ts) return;
+      var dN = Date.parse(ts), dO = Date.parse(eski);
+      if (isFinite(dN) && isFinite(dO) && dN <= dO) return;
+      bantGoster(ts);
+    })['catch'](function () {});
+  }
+  function bantGoster(ts) {
+    if ($('acici-yeni') || !gor.hidden) return;
+    var b = D.createElement('div'); b.id = 'acici-yeni'; b.setAttribute('role', 'status');
+    b.innerHTML = '<span>Yeni bir sürüm mevcut.</span><button type="button" id="acici-yeni-b">Yenile</button>';
+    D.body.appendChild(b);
+    $('acici-yeni-b').onclick = function () { lsSet(SURUM_KEY, ts); location.href = location.pathname + '?liste=1&_v=' + Date.now(); };
+  }
+  function bantKaldir() { var b = $('acici-yeni'); if (b && b.parentNode) b.parentNode.removeChild(b); }
   /* ---------- tema (v4): Sistem / Açık / Koyu + iPhone üst şeridi (theme-color) ---------- */
   // Çerçevede dosya açıkken şeridi DOSYA boyar (aynı köken; kitap #tc ve #gor'u kendi temasına çeker) → o sırada liste rengi yazılmaz.
   var mq = W.matchMedia ? W.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -281,6 +315,17 @@ details li { margin: .3rem 0; }
     try { c = W.getComputedStyle(D.documentElement).getPropertyValue('--bg').trim(); } catch (e) {}
     if (m && c) m.setAttribute('content', c);
   }
+  // v4c (2026-12-18): çerçevedeki dosya (ör. ANIOS kitabı) temasının rengini MESAJLA bildirir → saatin altındaki bölgeyi (#gor zemini)
+  // ve theme-color'ı AÇICI kendisi boyar. Sebep: iPhone çerçevedeki dosyanın açıcının sayfasına doğrudan dokunmasına izin vermiyor
+  // (kullanıcı cihazda: şerit hep beyaz kaldı). Yalnız KENDİ çerçevesinden gelen ve yalnız renk kodu (#rgb…) olan mesaj kabul edilir.
+  W.addEventListener('message', function (e) {
+    var v = e && e.data;
+    if (!v || typeof v !== 'object' || !('aciciSerit' in v) || e.source !== cer.contentWindow || gor.hidden) return;
+    var c = v.aciciSerit, m = $('tc');
+    if (typeof c === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c)) { gor.style.background = c; if (m) m.setAttribute('content', c); return; }
+    gor.style.background = '';
+    try { var b = W.getComputedStyle(D.documentElement).getPropertyValue('--bg').trim(); if (m && b) m.setAttribute('content', b); } catch (er) {}
+  });
   function temaUygula(t) {
     if (t === 'acik' || t === 'koyu') D.documentElement.setAttribute('data-tema', t); else D.documentElement.removeAttribute('data-tema');
     [].forEach.call(D.querySelectorAll('input[name="tema"]'), function (r) { r.checked = r.value === t; });
@@ -461,14 +506,9 @@ details li { margin: .3rem 0; }
   $('sil1').addEventListener('click', function () { this.hidden = true; $('sil2').hidden = false; });
   [].forEach.call(D.querySelectorAll('input[name="tema"]'), function (r) { r.addEventListener('change', function () { lsSet('acici.tema', r.value); temaUygula(r.value); }); });
   if (mq) { var mqDinle = function () { if (temaAl() === 'sistem') seritEsitle(); }; if (mq.addEventListener) mq.addEventListener('change', mqDinle); else if (mq.addListener) mq.addListener(mqDinle); }
-  // ↻ yenile: service worker'ı da güncelletir, sonra listeyi taze yükler (dosyalar/ayarlar cihazda kalır; ?liste=1 otomatik açmayı önler)
-  $('yenile').addEventListener('click', function () {
-    var b = this; b.disabled = true; b.textContent = 'Yenileniyor…';
-    var git = function () { location.replace(location.pathname + '?liste=1&_v=' + Date.now()); };
-    var g = Promise.resolve();
-    try { if (swDestek && N.serviceWorker.getRegistration) g = N.serviceWorker.getRegistration().then(function (r) { return r && r.update(); }); } catch (e) {}
-    Promise.race([g, new Promise(function (r) { setTimeout(r, 4000); })]).then(git, git);
-  });
+  setTimeout(guncellemeBak, 2500);
+  D.addEventListener('visibilitychange', function () { if (D.visibilityState === 'visible') guncellemeBak(); });   // iPhone uygulaması günlerce açık kalır
+  W.addEventListener('online', function () { guncellemeBak(); });   // internet geldiği an
   $('sil2').addEventListener('click', function () { var b = this; temizle().then(function () { b.hidden = true; $('sil1').hidden = false; listele(); }); });
 
   /* ---------- başlat ---------- */
