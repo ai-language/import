@@ -39,7 +39,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.5 v
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .kab { max-width: 36rem; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 1.6rem) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 2rem) max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 1.2rem; }
-h1 { font-size: 1.7rem; margin: 0; letter-spacing: -.01em; display: flex; align-items: center; gap: .6rem; }
+h1 { font-size: 1.7rem; margin: 0; letter-spacing: -.01em; display: flex; align-items: center; gap: .6rem; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 h1 svg { width: 1.9rem; height: 1.9rem; color: var(--accent); }
 h2 { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 .5rem; }
 p { margin: 0; }
@@ -108,12 +108,12 @@ details li { margin: .3rem 0; }
   <section class="kart">
     <label class="btn big" for="dosya">HTML dosyası seç</label>
     <input type="file" id="dosya" class="sr" accept=".html,.htm,text/html">
-    <label class="chk"><input type="checkbox" id="sakla" checked><span>Bu cihazda sakla, bir dahaki sefere tek dokunuşla açılsın. Aynı adlı dosya seçersen eskisinin yerine geçer.</span></label>
+    <label class="chk"><input type="checkbox" id="sakla" checked><span>Açıcı'da bir kopyasını tut: bir dahaki sefere listeden tek dokunuşla açılsın. Aynı adlı dosya seçersen eskisinin yerine geçer.</span></label>
     <p id="durum" class="bilgi" hidden style="margin-top:.8rem"></p>
   </section>
 
   <section>
-    <h2>Bu cihazdaki dosyalar</h2>
+    <h2>Açıcı'da tutulan dosyalar</h2>
     <ul class="liste" id="liste"></ul>
     <p class="muted" id="bos">Henüz saklanan dosya yok.</p>
     <p class="uyari" id="dbYok" hidden>Bu tarayıcıda saklama kullanılamıyor (ör. gizli sekme). Dosyayı yine açabilirsin, ama her seferinde yeniden seçmen gerekir.</p>
@@ -136,7 +136,9 @@ details li { margin: .3rem 0; }
   </section>
 
   <section class="kart">
-    <fieldset>
+    <!-- v4d: çerçeve yolu GİZLİ (iPhone'da üst şerit beyaz kalıyordu, çözülemedi).
+         v4f: gizli aç/kapat — bilgisayarda F12 konsoluna aç / kapat / kapa; iPhone'da "Açıcı" başlığına 5 dokunuş -->
+    <fieldset id="yolSecim" hidden>
       <legend>Açma yolu</legend>
       <label class="chk" style="margin-top:.2rem"><input type="radio" name="yol" value="tam" id="yol-tam" checked><span><b>Tam ekran</b> (önerilen): sayfa yenilense de açık kalır, kaldığın bölüm korunur.</span></label>
       <label class="chk" style="margin-top:.4rem"><input type="radio" name="yol" value="cerceve" id="yol-cerceve"><span><b>Çerçevede</b>: yedek yol. Tam ekran bir sorun çıkarırsa bunu seç.</span></label>
@@ -153,8 +155,8 @@ details li { margin: .3rem 0; }
     <label class="chk"><input type="checkbox" id="oto"><span>Açılışta son açtığım dosyayı doğrudan aç</span></label>
     <p class="muted" id="alan" style="margin-top:.6rem"></p>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem">
-      <button class="btn red" type="button" id="sil1">Tüm dosyaları sil…</button>
-      <button class="btn red" type="button" id="sil2" hidden style="background:var(--red);color:#fff">Evet, bu cihazdan sil</button>
+      <button class="btn red" type="button" id="sil1">Tüm kopyaları sil…</button>
+      <button class="btn red" type="button" id="sil2" hidden style="background:var(--red);color:#fff">Evet, Açıcı'dan sil (asıl dosyalar kalır)</button>
     </div>
   </section>
 
@@ -164,9 +166,9 @@ details li { margin: .3rem 0; }
       <li><b>Ana ekrana ekle:</b> Safari'de Paylaş → "Ana Ekrana Ekle". Açıcı uygulama gibi açılır ve internetsiz de çalışır.</li>
       <li><b>Neden önemli:</b> Safari, ana ekrana eklenmemiş sitelerin sakladığı verileri 7 gün kullanılmazsa silebilir. Ana ekrandaki uygulamada bu kural uygulanmaz.</li>
       <li><b>Dosya seçmek:</b> "HTML dosyası seç" → Dosyalar uygulaması → dosyana dokun.</li>
-      <li><b>Aç / Çerçevede aç:</b> "Aç" dosyayı tam ekran açar. Bir sorun olursa dosyanın altındaki "çerçevede aç" yedek yoldur. İkisinde de ilerlemen ortaktır.</li>
+      <li><b>Aç:</b> dosyayı tam ekran açar; sayfa yenilense de açık kalır, kaldığın bölüm korunur.</li>
       <li><b>Listeye dönmek:</b> açık dosyada sol kenardaki ince ☰ sekmesi.</li>
-      <li><b>İlk açılış:</b> tam ekran yolu, açıcı ilk kez yüklendiğinde birkaç saniye içinde hazır olur. Hazır değilse dosya kendiliğinden çerçevede açılır.</li>
+      <li><b>İlk açılış:</b> tam ekran, açıcı ilk kez yüklendiğinde birkaç saniye içinde hazır olur.</li>
       <li><b>Bağlantılarım:</b> sık açtığın web adresleri içindir; yalnız bu cihazda saklanır, sunucuya gitmez. Ana ekrandaki Açıcı, Safari'den ayrı bir hafıza kullanabilir: Safari'de eklediğin bağlantı orada görünmezse ana ekran uygulamasında bir kez daha ekle ("Panodan yapıştır" işini kolaylaştırır).</li>
       <li><b>Bağlantıyı açınca:</b> sayfa ilgili uygulamada (claude.ai için Claude uygulaması kuruluysa orada), yoksa Safari'de açılır. Her bağlantının altındaki "bağlantıyı kopyala" ile adresi başka yere de yapıştırabilirsin.</li>
     </ol>
@@ -218,9 +220,17 @@ details li { margin: .3rem 0; }
   var koy = function (o) { return istek('readwrite', function (s) { return s.put(o); }); };
   var sil = function (id) { return istek('readwrite', function (s) { return s['delete'](id); }); };
   var temizle = function () { return istek('readwrite', function (s) { return s.clear(); }); };
+  // v4e: "Açıcı'da bir kopyasını tut" (eski adı "Bu cihazda sakla") kapalıyken dosya bu GEÇİCİ kimlikle kaydedilir (tam ekran yalnız kayıtlı dosyayı sunabilir);
+  // listede görünmez, açıcı listeye her yüklendiğinde (dosyadan dönünce / uygulama açılınca) silinir.
+  var GECICI = '__gecici__';
 
   /* ---------- service worker (tam ekran yolu) ---------- */
   var swDestek = 'serviceWorker' in N && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+  // v4f: Açıcı bilgisayarda klasördeki dosyaya çift tıklanarak açıldıysa (file://) tam ekran tarayıcı kuralı gereği çalışmaz;
+  // yazı bunu söyler ("bu tarayıcıda" demez). iPhone şeridi cümlesi yalnız iPhone/iPad'de gösterilir.
+  var diskten = location.protocol === 'file:';
+  var DISK_NOT = 'Bilgisayardaki dosyadan açıldı: tam ekran yalnız Açıcı\'nın internet adresinde çalışır.';
+  var iOS = /iP(hone|ad|od)/.test(N.userAgent) || (N.platform === 'MacIntel' && N.maxTouchPoints > 1);
   function swYokla() {
     if (!swDestek || !N.serviceWorker.controller) { swHazir = false; swDurumCiz(); return Promise.resolve(false); }
     return fetch(AC + '__ping', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
@@ -229,9 +239,9 @@ details li { margin: .3rem 0; }
   }
   function swDurumCiz() {
     var p = $('swDurum');
-    if (!swDestek) { p.textContent = 'Tam ekran bu tarayıcıda kullanılamıyor; dosyalar çerçevede açılır.'; return; }
+    if (!swDestek) { p.textContent = diskten ? DISK_NOT : 'Tam ekran bu tarayıcıda kullanılamıyor.'; return; }
     if (swHazir) { p.innerHTML = '<span class="durum-ok">✓</span> Tam ekran hazır.'; return; }
-    p.textContent = 'Tam ekran hazırlanıyor… Hazır olana kadar dosyalar çerçevede açılır.';
+    p.textContent = 'Tam ekran hazırlanıyor…';
   }
   function yol() { return $('yol-cerceve').checked ? 'cerceve' : 'tam'; }
 
@@ -244,15 +254,16 @@ details li { margin: .3rem 0; }
   function listele() {
     if (!db) { $('bos').hidden = true; return Promise.resolve([]); }
     return hepsi().then(function (L) {
+      L = L.filter(function (f) { return f.id !== GECICI; });
       L.sort(function (a, b) { return (b.acildi || 0) - (a.acildi || 0); });
       $('liste').innerHTML = L.map(function (f) {
         var i = esc(f.id);
         return '<li><span class="ad">' + esc(f.ad) + '</span><span class="islem"><button class="btn" type="button" data-ac="' + i + '">Aç</button><button class="btn ghost" type="button" data-sil="' + i + '" aria-label="Sil: ' + esc(f.ad) + '">Sil</button></span>' +
           '<span class="meta">' + boyut(f.boyut || 0) + ' · eklendi ' + tarih(f.eklendi) + '</span>' +
-          '<span class="alt-yol"><button class="bagla" type="button" data-cerceve="' + i + '">çerçevede aç</button></span></li>';
+          '<span class="alt-yol"' + (cerSecenek ? '' : ' hidden') + '><button class="bagla" type="button" data-cerceve="' + i + '">çerçevede aç</button></span></li>';
       }).join('');
       $('bos').hidden = L.length > 0;
-      if (N.storage && N.storage.estimate) N.storage.estimate().then(function (e) { $('alan').textContent = 'Bu cihazda kullanılan alan: ' + boyut(e.usage || 0) + '.'; }).catch(function () {});
+      if (N.storage && N.storage.estimate) N.storage.estimate().then(function (e) { $('alan').textContent = 'Açıcı\'nın kullandığı alan: ' + boyut(e.usage || 0) + '.'; }).catch(function () {});
       return L;
     });
   }
@@ -331,17 +342,68 @@ details li { margin: .3rem 0; }
     [].forEach.call(D.querySelectorAll('input[name="tema"]'), function (r) { r.checked = r.value === t; });
     seritEsitle();
   }
-  /* kayıtlı dosyayı aç: istenen yola göre; tam ekran hazır değilse çerçeve */
+  /* ---------- v4f: gizli çerçeve seçeneği ----------
+     Bilgisayarda F12 konsoluna  aç  /  kapat  /  kapa  (parantezsiz) yazılır; iPhone'da "Açıcı" başlığına 5 kez dokunulur.
+     Açıkken ayarlarda "Açma yolu" ve her dosyanın altında "çerçevede aç" görünür; kapatana kadar açık kalır.
+     Kapatınca açma yolu yeniden tam ekran olur. */
+  var CER_KEY = 'acici.cerceveSecenek';
+  var cerSecenek = lsGet(CER_KEY) === '1';
+  function cerceveSecenek(acik) {
+    cerSecenek = !!acik;
+    lsSet(CER_KEY, cerSecenek ? '1' : '0');
+    $('yolSecim').hidden = !cerSecenek;
+    if (!cerSecenek) { $('yol-tam').checked = true; lsSet('acici.yol', 'tam'); }
+    [].forEach.call(D.querySelectorAll('#liste .alt-yol'), function (s) { s.hidden = !cerSecenek; });
+    durum(cerSecenek
+      ? 'Çerçeve seçeneği açıldı: ayarlarda "Açma yolu", her dosyanın altında "çerçevede aç". Gizlemek için başlığa yine 5 kez dokun (bilgisayarda konsola: kapat).'
+      : 'Çerçeve seçeneği gizlendi; dosyalar tam ekran açılır.');
+    return cerSecenek ? 'Çerçeve seçeneği AÇIK' : 'Çerçeve seçeneği GİZLİ';
+  }
+  ['aç', 'kapat', 'kapa'].forEach(function (ad) {
+    try { Object.defineProperty(W, ad, { configurable: true, get: function () { return cerceveSecenek(ad === 'aç'); } }); } catch (e) {}
+  });
+  (function () {
+    var h1 = D.querySelector('header h1'), dokunus = [];
+    if (!h1) return;
+    h1.addEventListener('click', function () {
+      var t = Date.now();
+      dokunus = dokunus.filter(function (x) { return t - x < 3000; });
+      dokunus.push(t);
+      if (dokunus.length >= 5) { dokunus = []; cerceveSecenek(!cerSecenek); }
+    });
+  })();
+
+  /* kayıtlı dosyayı aç: TAM EKRAN (v4e: sessiz çerçeve düşüşü YOK) */
+  var CERCEVE_UYARI = ' Dosya sayfanın içinde açıldı' + (iOS ? '; iPhone\'un üstteki saat şeridi dosyanın temasına uymayabilir.' : '.');
   function kayittanAc(id, istenen) {
     return al(id).then(function (f) {
       if (!f) return;
       f.acildi = Date.now();
-      lsSet('acici.son', id);
+      if (id !== GECICI) lsSet('acici.son', id);
       return koy(f).catch(function () {}).then(function () {
-        if (istenen === 'tam' && swHazir) { location.href = AC + encodeURIComponent(id); return; }
-        if (istenen === 'tam' && !swHazir) durum('Tam ekran henüz hazır değil; dosya çerçevede açıldı.');
-        cerceveGoster(f.html, f.ad);
+        if (istenen !== 'tam') { cerceveGoster(f.html, f.ad); return; }   // yalnız gizli "çerçevede aç" (kod duruyor)
+        if (!swDestek) { durum((diskten ? DISK_NOT : 'Tam ekran bu tarayıcıda kullanılamıyor (ör. Safari gizli sekme).') + CERCEVE_UYARI); cerceveGoster(f.html, f.ad); return; }
+        if (swHazir) { durum(''); location.href = AC + encodeURIComponent(id); return; }
+        return tamEkranBekle(id);
       });
+    });
+  }
+  // tam ekran henüz hazır değil (ör. ana ekrana eklendikten sonraki ilk saniyeler): çerçeveye DÜŞMEZ; bekler, hazır olunca açar
+  var bekleyenId = null;
+  function tamEkranBekle(id) {
+    bekleyenId = id;
+    durum('Tam ekran hazırlanıyor… Hazır olunca dosya kendiliğinden açılacak.');
+    var bas = Date.now();
+    return new Promise(function (bitti) {
+      (function dene() {
+        if (bekleyenId !== id) return bitti();
+        swYokla().then(function (ok) {
+          if (bekleyenId !== id) return bitti();
+          if (ok) { bekleyenId = null; durum(''); location.href = AC + encodeURIComponent(id); return bitti(); }
+          if (Date.now() - bas > 15000) { bekleyenId = null; durum('Tam ekran hazırlanamadı. Açıcı\'yı tamamen kapatıp internet varken yeniden aç, sonra dosyaya yeniden dokun.'); return bitti(); }
+          setTimeout(dene, 700);
+        });
+      })();
     });
   }
 
@@ -478,13 +540,14 @@ details li { margin: .3rem 0; }
       inp.value = '';
       if (!/<(html|body|head|!doctype)/i.test(html.slice(0, 20000))) durum('Uyarı: bu dosya bir HTML belgesine benzemiyor; yine de açılıyor.');
       else durum('');
-      var kayit = { id: f.name, ad: f.name, boyut: f.size, eklendi: Date.now(), acildi: Date.now(), html: html };
-      if ($('sakla').checked && db) {
-        koy(kayit).then(function () {
-          if (N.storage && N.storage.persist) N.storage.persist().catch(function () {});
-          return kayittanAc(f.name, yol());
-        }, function () { durum('Dosya bu cihaza kaydedilemedi (yer yok olabilir). Çerçevede açılıyor.'); cerceveGoster(html, f.name); });
-      } else cerceveGoster(html, f.name); // saklanmayan dosya yalnız çerçevede açılabilir
+      // v4e: "sakla" kapalıysa da kaydedilir (GEÇİCİ kimlikle) → tam ekran açılabilsin; listede görünmez, dönünce silinir
+      var sakla = $('sakla').checked;
+      var kayit = { id: sakla ? f.name : GECICI, ad: f.name, boyut: f.size, eklendi: Date.now(), acildi: Date.now(), html: html };
+      if (!db) { durum((diskten ? DISK_NOT : 'Bu tarayıcıda dosya saklanamıyor (ör. Safari gizli sekme); tam ekran için kayıt gerekiyor.') + CERCEVE_UYARI); cerceveGoster(html, f.name); return; }
+      koy(kayit).then(function () {
+        if (sakla && N.storage && N.storage.persist) N.storage.persist().catch(function () {});
+        return kayittanAc(kayit.id, yol());
+      }, function () { durum('Dosya bu cihaza kaydedilemedi (yer yok olabilir); tam ekran için kayıt gerekiyor.' + CERCEVE_UYARI); cerceveGoster(html, f.name); });
     };
     r.onerror = function () { durum('Dosya okunamadı. Dosyalar uygulamasında dosyanın indirilmiş olduğundan emin ol.'); };
     r.readAsText(f);
@@ -515,7 +578,9 @@ details li { margin: .3rem 0; }
   temaUygula(temaAl());
   $('oto').checked = lsGet('acici.oto') === '1';
   if (lsGet('acici.sakla') === '0') $('sakla').checked = false;
-  if (lsGet('acici.yol') === 'cerceve') $('yol-cerceve').checked = true;
+  // v4d: çerçeve seçeneği gizliyse eski seçim tam ekrana döner. v4f: seçenek açıksa (konsol / 5 dokunuş) seçim korunur.
+  if (cerSecenek) { $('yolSecim').hidden = false; if (lsGet('acici.yol') === 'cerceve') $('yol-cerceve').checked = true; }
+  else if (lsGet('acici.yol') === 'cerceve') lsSet('acici.yol', 'tam');
   swDurumCiz();
   var swBekle = Promise.resolve(false);
   if (swDestek) {
@@ -527,7 +592,7 @@ details li { margin: .3rem 0; }
       N.serviceWorker.addEventListener('controllerchange', function () { clearTimeout(t); swYokla().then(res); }, { once: true });
     });
   }
-  dbAc().then(function (d) { db = d; }, function () { $('dbYok').hidden = false; }).then(listele).then(function (L) {
+  dbAc().then(function (d) { db = d; return sil(GECICI).catch(function () {}); }, function () { $('dbYok').hidden = false; }).then(listele).then(function (L) {
     if (TEST) return calistirTest();
     var son = lsGet('acici.son');
     // bağlantı önerisi varken otomatik açma yapılmaz (yoksa soru hiç görünmez)
