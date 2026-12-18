@@ -557,22 +557,38 @@ details li { margin: .3rem 0; }
     if (b.hasAttribute('data-ac')) kayittanAc(b.getAttribute('data-ac'), yol());
     else if (b.hasAttribute('data-cerceve')) kayittanAc(b.getAttribute('data-cerceve'), 'cerceve');
     else if (b.hasAttribute('data-sil')) {
-      if (b.getAttribute('data-onay') === '1') { sil(b.getAttribute('data-sil')).then(listele); }
-      else { b.setAttribute('data-onay', '1'); b.textContent = 'Emin misin?'; b.classList.add('red'); }
+      if (b.getAttribute('data-onay') === '1') { onaySayaciDurdur(); sil(b.getAttribute('data-sil')).then(listele); }
+      else { onaylariKapat(b); b.setAttribute('data-onay', '1'); b.textContent = 'Emin misin?'; b.classList.add('red'); onaySay(); }
     }
   });
+  /* v4g: silme onayları kendiliğinden kapanır — başka bir yere dokununca ya da 5 sn sonra eski hâline döner
+     ("Evet, Açıcı'dan sil" → "Tüm kopyaları sil…"; dosya satırındaki "Emin misin?" → "Sil"). Dokunma pointerdown ile yakalanır:
+     iPhone boş alana dokunuşta click göndermez. */
+  var onaySure = null;
+  function onaySayaciDurdur() { if (onaySure) { clearTimeout(onaySure); onaySure = null; } }
+  function onaySay() { onaySayaciDurdur(); onaySure = setTimeout(function () { onaySure = null; onaylariKapat(null); }, 5000); }
+  function onaylariKapat(haric) {
+    onaySayaciDurdur();
+    if (haric !== $('sil2') && !$('sil2').hidden) { $('sil2').hidden = true; $('sil1').hidden = false; }
+    [].forEach.call(D.querySelectorAll('#liste [data-onay="1"]'), function (x) { if (x === haric) return; x.removeAttribute('data-onay'); x.textContent = 'Sil'; x.classList.remove('red'); });
+  }
+  D.addEventListener('pointerdown', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (b && (b.id === 'sil1' || b.id === 'sil2' || b.hasAttribute('data-sil'))) return;   // kendi düğmeleri: işleyicileri karar verir
+    if (onaySure) onaylariKapat(null);
+  }, true);
   $('geri').addEventListener('click', kapat);
   $('oto').addEventListener('change', function () { lsSet('acici.oto', this.checked ? '1' : '0'); });
   $('sakla').addEventListener('change', function () { lsSet('acici.sakla', this.checked ? '1' : '0'); });
   $('yol-tam').addEventListener('change', function () { lsSet('acici.yol', 'tam'); });
   $('yol-cerceve').addEventListener('change', function () { lsSet('acici.yol', 'cerceve'); });
-  $('sil1').addEventListener('click', function () { this.hidden = true; $('sil2').hidden = false; });
+  $('sil1').addEventListener('click', function () { onaylariKapat(null); this.hidden = true; $('sil2').hidden = false; onaySay(); });
   [].forEach.call(D.querySelectorAll('input[name="tema"]'), function (r) { r.addEventListener('change', function () { lsSet('acici.tema', r.value); temaUygula(r.value); }); });
   if (mq) { var mqDinle = function () { if (temaAl() === 'sistem') seritEsitle(); }; if (mq.addEventListener) mq.addEventListener('change', mqDinle); else if (mq.addListener) mq.addListener(mqDinle); }
   setTimeout(guncellemeBak, 2500);
   D.addEventListener('visibilitychange', function () { if (D.visibilityState === 'visible') guncellemeBak(); });   // iPhone uygulaması günlerce açık kalır
   W.addEventListener('online', function () { guncellemeBak(); });   // internet geldiği an
-  $('sil2').addEventListener('click', function () { var b = this; temizle().then(function () { b.hidden = true; $('sil1').hidden = false; listele(); }); });
+  $('sil2').addEventListener('click', function () { var b = this; onaySayaciDurdur(); temizle().then(function () { b.hidden = true; $('sil1').hidden = false; listele(); }); });
 
   /* ---------- başlat ---------- */
   temaUygula(temaAl());
