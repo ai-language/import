@@ -525,7 +525,8 @@ details li { margin: .3rem 0; }
       return;
     }
     var b = e.target.closest('button[data-bsil]'); if (!b) return;
-    if (b.getAttribute('data-onay') !== '1') { b.setAttribute('data-onay', '1'); b.textContent = 'Emin misin?'; b.classList.add('red'); return; }
+    if (b.getAttribute('data-onay') !== '1') { onaylariKapat(b); b.setAttribute('data-onay', '1'); b.textContent = 'Emin misin?'; b.classList.add('red'); onaySay(); return; }   // v4g: o da 5 sn / başka yere dokununca kapanır
+    onaySayaciDurdur();
     var L = bOku(); L.splice(+b.getAttribute('data-bsil'), 1); bYaz(L); bCiz(); bNot('');
   });
   bCiz();
@@ -562,7 +563,7 @@ details li { margin: .3rem 0; }
     }
   });
   /* v4g: silme onayları kendiliğinden kapanır — başka bir yere dokununca ya da 5 sn sonra eski hâline döner
-     ("Evet, Açıcı'dan sil" → "Tüm kopyaları sil…"; dosya satırındaki "Emin misin?" → "Sil"). Dokunma pointerdown ile yakalanır:
+     ("Evet, Açıcı'dan sil" → "Tüm kopyaları sil…"; dosya ve BAĞLANTI satırlarındaki "Emin misin?" → "Sil"). Dokunma pointerdown ile yakalanır:
      iPhone boş alana dokunuşta click göndermez. */
   var onaySure = null;
   function onaySayaciDurdur() { if (onaySure) { clearTimeout(onaySure); onaySure = null; } }
@@ -570,11 +571,11 @@ details li { margin: .3rem 0; }
   function onaylariKapat(haric) {
     onaySayaciDurdur();
     if (haric !== $('sil2') && !$('sil2').hidden) { $('sil2').hidden = true; $('sil1').hidden = false; }
-    [].forEach.call(D.querySelectorAll('#liste [data-onay="1"]'), function (x) { if (x === haric) return; x.removeAttribute('data-onay'); x.textContent = 'Sil'; x.classList.remove('red'); });
+    [].forEach.call(D.querySelectorAll('#liste [data-onay="1"], #bListe [data-onay="1"]'), function (x) { if (x === haric) return; x.removeAttribute('data-onay'); x.textContent = 'Sil'; x.classList.remove('red'); });
   }
   D.addEventListener('pointerdown', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('button') : null;
-    if (b && (b.id === 'sil1' || b.id === 'sil2' || b.hasAttribute('data-sil'))) return;   // kendi düğmeleri: işleyicileri karar verir
+    if (b && (b.id === 'sil1' || b.id === 'sil2' || b.hasAttribute('data-sil') || b.hasAttribute('data-bsil'))) return;   // kendi düğmeleri: işleyicileri karar verir
     if (onaySure) onaylariKapat(null);
   }, true);
   $('geri').addEventListener('click', kapat);
